@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <css src="KramKit_FreeGift::css/workspace.css"/>
+    </head>
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="content">
+            <block class="KramKit\FreeGift\Block\Adminhtml\Campaign\Editor"
+                   name="kramkit.freegift.editor" template="KramKit_FreeGift::campaign/edit.phtml">
+                <block class="Magento\Backend\Block\Template" name="kramkit.freegift.conditions"
+                       as="conditions" template="KramKit_FreeGift::campaign/conditions.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="kramkit.freegift.banner"
+                       as="banner" template="KramKit_FreeGift::campaign/banner.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="kramkit.freegift.preview"
+                       as="preview" template="KramKit_FreeGift::campaign/preview.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

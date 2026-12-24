@@ -1,0 +1,134 @@
+<?php
+/** @var \KramKit\FreeGift\Block\Adminhtml\Campaign\Listing $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$workspace = $block->getData('workspace');
+$editUrl = static fn (array $campaign): string => $block->getUrl(
+    'kramkitgiftadmin/campaign/edit',
+    ['id' => (int)$campaign['id']]
+);
+?>
+<section class="kkgift-panel kkgift-report" aria-labelledby="kkgift-report-title">
+    <div class="kkgift-panel-heading">
+        <h2 id="kkgift-report-title"><?= $escaper->escapeHtml(__('Campaign performance')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Conversion is the share of eligible carts that place a noncanceled order with a reward. Cost and margin require known product costs and a single base currency.')) ?></p>
+    </div>
+    <div class="kkgift-table-wrap" role="region" aria-labelledby="kkgift-report-title" tabindex="0">
+        <table class="kkgift-table">
+            <thead>
+                <tr>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Campaign')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Eligible carts')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Carts with a selection')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Converted carts')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Conversion')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Reward cost')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Attributed margin')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Lifetime limits')) ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($workspace['rows'] as $campaign): ?>
+                    <?php
+                    $stats = $workspace['metrics'][$campaign['id']] ?? [];
+                    $currency = $block->currency($campaign, $stats);
+                    $budget = (float)($campaign['budget'] ?? 0);
+                    $orderCap = (int)($campaign['order_cap'] ?? 0);
+                    $committed = max(0, (float)($stats['committed'] ?? 0));
+                    $claimed = max(0, (int)($stats['claimed'] ?? 0));
+                    ?>
+                    <tr>
+                        <th scope="row">
+                            <a class="kkgift-campaign-name" href="<?= $escaper->escapeUrl($editUrl($campaign)) ?>">
+                                <?= $escaper->escapeHtml($campaign['name']) ?>
+                            </a>
+                        </th>
+                        <td><?= (int)($stats['offered'] ?? 0) ?></td>
+                        <td><?= (int)($stats['chosen'] ?? 0) ?></td>
+                        <td><?= (int)($stats['converted'] ?? 0) ?></td>
+                        <td><strong><?= $escaper->escapeHtml($block->conversion($stats)) ?></strong></td>
+                        <td><?= $escaper->escapeHtml($block->amount($stats['cost'] ?? null, $currency)) ?></td>
+                        <td><?= $escaper->escapeHtml($block->amount($stats['profit'] ?? null, $currency)) ?></td>
+                        <td>
+                            <?php if ($budget > 0): ?>
+                                <div class="kkgift-limit-meter">
+                                    <?php if ($currency !== ''): ?>
+                                        <span><?= $escaper->escapeHtml(__('%1 of %2 savings reserved', $block->amount($committed, $currency), $block->amount($budget, $currency))) ?></span>
+                                    <?php else: ?>
+                                        <span><?= $escaper->escapeHtml(__('Savings budget configured')) ?></span>
+                                    <?php endif; ?>
+                                    <progress value="<?= sprintf('%.4F', min($budget, $committed)) ?>"
+                                              max="<?= sprintf('%.4F', $budget) ?>"
+                                              aria-label="<?= $escaper->escapeHtmlAttr(__('Savings budget used')) ?>"></progress>
+                                </div>
+                            <?php endif; ?>
+                            <?php if ($orderCap): ?>
+                                <div class="kkgift-limit-meter">
+                                    <span><?= $escaper->escapeHtml(__('%1 of %2 orders reserved', $claimed, $orderCap)) ?></span>
+                                    <progress value="<?= min($orderCap, $claimed) ?>" max="<?= $orderCap ?>"
+                                              aria-label="<?= $escaper->escapeHtmlAttr(__('Reward order limit used')) ?>"></progress>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!$budget && !$orderCap): ?>
+                                <?= $escaper->escapeHtml(__('No limits')) ?>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+<?php if ($workspace['experiments']): ?>
+    <section class="kkgift-panel kkgift-report" aria-labelledby="kkgift-experiments-title">
+        <div class="kkgift-panel-heading">
+            <h2 id="kkgift-experiments-title"><?= $escaper->escapeHtml(__('A/B experiment results')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Both variants are shown whenever a campaign for the experiment appears on this page.')) ?></p>
+        </div>
+        <div class="kkgift-table-wrap" role="region" aria-labelledby="kkgift-experiments-title" tabindex="0">
+            <table class="kkgift-table">
+                <thead>
+                    <tr>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Experiment')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Campaign and variant')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Traffic split')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Eligible carts')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Carts with a selection')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Converted carts')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Conversion')) ?></th>
+                    </tr>
+                </thead>
+                <?php foreach ($workspace['experiments'] as $name => $variants): ?>
+                    <?php $allocation = (int)($variants['A']['allocation'] ?? $variants['B']['allocation'] ?? 50); ?>
+                    <tbody>
+                        <?php foreach (['A' => $allocation, 'B' => 100 - $allocation] as $variant => $share): ?>
+                            <?php
+                            $campaign = $variants[$variant] ?? null;
+                            $stats = $campaign ? ($workspace['metrics'][$campaign['id']] ?? []) : [];
+                            ?>
+                            <tr>
+                                <?php if ($variant === 'A'): ?>
+                                    <th scope="rowgroup" rowspan="2"><?= $escaper->escapeHtml($name) ?></th>
+                                <?php endif; ?>
+                                <th scope="row">
+                                    <span class="kkgift-variant"><?= $escaper->escapeHtml($variant) ?></span>
+                                    <?php if ($campaign): ?>
+                                        <a class="kkgift-campaign-name" href="<?= $escaper->escapeUrl($editUrl($campaign)) ?>">
+                                            <?= $escaper->escapeHtml($campaign['name']) ?>
+                                        </a>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('No campaign assigned')) ?>
+                                    <?php endif; ?>
+                                </th>
+                                <td><?= $escaper->escapeHtml(__('%1%', $share)) ?></td>
+                                <td><?= $campaign ? (int)($stats['offered'] ?? 0) : '—' ?></td>
+                                <td><?= $campaign ? (int)($stats['chosen'] ?? 0) : '—' ?></td>
+                                <td><?= $campaign ? (int)($stats['converted'] ?? 0) : '—' ?></td>
+                                <td><strong><?= $escaper->escapeHtml($block->conversion($stats)) ?></strong></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                <?php endforeach; ?>
+            </table>
+        </div>
+    </section>
+<?php endif; ?>

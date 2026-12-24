@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="KramKit\AiAssistant\Model\Action\ProviderRegistry">
+        <arguments>
+            <argument name="providers" xsi:type="array">
+                <item name="KramKit_FreeGift" xsi:type="object">KramKit\FreeGift\Model\Assistant\ConfigurationProvider</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="KramKit\AiAssistant\Model\Workspace">
+        <arguments>
+            <argument name="advisors" xsi:type="array">
+                <item name="KramKit_FreeGift" xsi:type="object">KramKit\FreeGift\Model\Assistant\PlacementAdvice</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

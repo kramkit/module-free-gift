@@ -1,0 +1,60 @@
+<?php
+/** @var \KramKit\FreeGift\Block\Storefront\Offers $block */
+/** @var \Magento\Framework\Escaper $escaper */
+if (!$block->isVisible()) {
+    return;
+}
+$placement = (string) $block->getData('placement');
+$config = [
+    'settings' => [
+        'placement' => $placement,
+        'offersUrl' => $block->getUrl('kramkitgift/cart/offers'),
+        'updateUrl' => $block->getUrl('kramkitgift/cart/update'),
+        'cartUrl' => $block->getUrl('checkout/cart'),
+    ],
+    'translations' => [
+        'Gifts' => (string)__('Gifts'),
+        'Your gift offers' => (string)__('Your gift offers'),
+        'Close' => (string)__('Close'),
+        'Your gifts' => (string)__('Your gifts'),
+        'Choose your gift' => (string)__('Choose your gift'),
+        'Recommended' => (string)__('Recommended'),
+        'Choose or change gifts here before placing your order.' => (string)__('Choose or change gifts here before placing your order.'),
+        'Updating your order…' => (string)__('Updating your order…'),
+        'Progress toward your gift' => (string)__('Progress toward your gift'),
+        'Add %1 more to unlock this offer.' => (string)__('Add %1 more to unlock this offer.'),
+        '%1 more to unlock this offer.' => (string)__('%1 more to unlock this offer.'),
+        'You declined this offer.' => (string)__('You declined this offer.'),
+        'Ends %1' => (string)__('Ends %1'),
+        'Free' => (string)__('Free'),
+        '100% off' => (string)__('100% off'),
+        'Quantity' => (string)__('Quantity'),
+        'Quantity for %1' => (string)__('Quantity for %1'),
+        'Undo decline' => (string)__('Undo decline'),
+        'Save choices' => (string)__('Save choices'),
+        'Check quantities and the offer limit before saving.' => (string)__('Check quantities and the offer limit before saving.'),
+        'No thanks' => (string)__('No thanks'),
+        '%1 of %2 remaining' => (string)__('%1 of %2 remaining'),
+        '%1 more to reach the next reward.' => (string)__('%1 more to reach the next reward.'),
+        'Included automatically' => (string)__('Included automatically'),
+        'Decrease quantity for %1' => (string)__('Decrease quantity for %1'),
+        'Increase quantity for %1' => (string)__('Increase quantity for %1'),
+        'Your gift choices were saved.' => (string)__('Your gift choices were saved.'),
+        'We could not update your gift choices.' => (string)__('We could not update your gift choices.'),
+        'We could not update your gift choices. Please try again.' => (string)__('We could not update your gift choices. Please try again.'),
+        'Selected' => (string)__('Selected'),
+        'Choose' => (string)__('Choose'),
+        'Only %1 more distinct products to unlock this offer.' => (string)__('Only %1 more distinct products to unlock this offer.'),
+        'Your next gift' => (string)__('Your next gift'),
+        'Available gifts' => (string)__('Available gifts'),
+        'Cart rewards' => (string)__('Cart rewards'),
+    ]
+];
+?>
+<?php if ($block->getData('standalone')): ?>
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_FreeGift::css/gifts.css')) ?>">
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_FreeGift::css/banner.css')) ?>">
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_FreeGift::js/banner.js')) ?>"></script>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_FreeGift::js/offers.js')) ?>"></script>
+<?php endif; ?>
+<div hidden class="kk-gifts kk-gifts--<?= $escaper->escapeHtmlAttr($placement) ?>" data-gift-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>"></div>

@@ -1,0 +1,94 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<aside class="kkgift-panel kkgift-preview" id="kkgift-preview" aria-labelledby="kkgift-preview-title">
+    <div class="kkgift-panel-heading">
+        <h2 id="kkgift-preview-title"><?= $escaper->escapeHtml(__('Basket preview')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Try the current settings with one paid SKU. Set a store, customer group and optional condition values. Scheduling, coupon, cart rule and other checkout filters are assumed to match. Budget, order limits, minimum margin and A/B rollout are checked in live carts.')) ?></p>
+    </div>
+    <form method="post" data-preview-form
+          action="<?= $escaper->escapeUrl($block->getUrl('kramkitgiftadmin/campaign/preview', ['_query' => ['isAjax' => 'true']])) ?>">
+        <div class="kkgift-fields">
+            <div class="kkgift-field kkgift-span">
+                <label for="kkgift-preview-sku"><?= $escaper->escapeHtml(__('Paid SKU')) ?></label>
+                <input class="admin__control-text" id="kkgift-preview-sku" name="sample[sku]" required>
+            </div>
+            <div class="kkgift-field">
+                <label for="kkgift-preview-qty"><?= $escaper->escapeHtml(__('Quantity')) ?></label>
+                <input class="admin__control-text" id="kkgift-preview-qty" name="sample[qty]" type="number"
+                       value="1" min="0.0001" step="any" required>
+            </div>
+            <div class="kkgift-field">
+                <label for="kkgift-preview-price"><?= $escaper->escapeHtml(__('Unit price (base)')) ?></label>
+                <input class="admin__control-text" id="kkgift-preview-price" name="sample[price]" type="number"
+                       min="0.0001" step="any" required>
+            </div>
+            <div class="kkgift-field kkgift-span">
+                <label for="kkgift-preview-categories"><?= $escaper->escapeHtml(__('Category IDs (optional)')) ?></label>
+                <input class="admin__control-text" id="kkgift-preview-categories" name="sample[category_ids]">
+            </div>
+            <div class="kkgift-field kkgift-span">
+                <label for="kkgift-preview-store"><?= $escaper->escapeHtml(__('Store view')) ?></label>
+                <select class="admin__control-select" id="kkgift-preview-store" name="sample[store_id]" required>
+                    <?php foreach ($block->getData('stores') as $id => $store): ?>
+                        <option value="<?= (int)$id ?>"><?= $escaper->escapeHtml($store) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="kkgift-field kkgift-span">
+                <label for="kkgift-preview-group"><?= $escaper->escapeHtml(__('Customer group')) ?></label>
+                <select class="admin__control-select" id="kkgift-preview-group" name="sample[group_id]">
+                    <?php foreach ($block->getData('groups') as $id => $group): ?>
+                        <option value="<?= (int)$id ?>" <?= (int)$id === 0 ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($group) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <details class="kkgift-preview-context kkgift-span">
+                <summary><?= $escaper->escapeHtml(__('Condition preview values')) ?></summary>
+                <p class="kkgift-hint"><?= $escaper->escapeHtml(__('Use these values to test basket attributes, shipping country and simulated customer history.')) ?></p>
+                <div class="kkgift-preview-inputs">
+                    <?php
+                    $previewFields = [
+                        'country' => [__('Shipping country'), __('Two-letter code such as DE.'), 'text'],
+                        'orders' => [__('Previous orders'), __('Count of prior orders on the website.'), 'whole'],
+                        'spend' => [__('Previous spend'), __('Prior order amount in base currency.'), 'decimal'],
+                        'days_since_order' => [__('Days since last order'), __('Leave blank if unknown.'), 'whole'],
+                        'account_days' => [__('Account age in days'), __('Leave blank if unknown.'), 'whole'],
+                        'purchased_skus' => [__('Previously purchased SKUs'), __('Separate exact SKUs with commas or line breaks.'), 'list'],
+                        'purchased_categories' => [__('Previously purchased categories'), __('Separate category IDs with commas or line breaks.'), 'list'],
+                        'attributes' => [__('Paid product attributes'), __('Enter one attribute code=value per line. Use raw values or option IDs.'), 'list']
+                    ];
+                    ?>
+                    <?php foreach ($previewFields as $key => [$title, $hint, $kind]): ?>
+                        <div class="kkgift-field <?= $kind === 'list' ? 'kkgift-span' : '' ?>">
+                            <?php $fieldId = $escaper->escapeHtmlAttr('kkgift-preview-' . $key); ?>
+                            <label for="<?= $fieldId ?>"><?= $escaper->escapeHtml($title) ?></label>
+                            <span class="kkgift-hint" id="<?= $fieldId ?>-hint"><?= $escaper->escapeHtml($hint) ?></span>
+                            <?php if ($kind === 'list'): ?>
+                                <textarea class="admin__control-textarea" id="<?= $fieldId ?>"
+                                          name="sample[<?= $escaper->escapeHtmlAttr($key) ?>]"
+                                          aria-describedby="<?= $fieldId ?>-hint" rows="2"></textarea>
+                            <?php elseif ($kind === 'text'): ?>
+                                <input class="admin__control-text" id="<?= $fieldId ?>"
+                                       name="sample[<?= $escaper->escapeHtmlAttr($key) ?>]"
+                                       aria-describedby="<?= $fieldId ?>-hint" maxlength="2">
+                            <?php else: ?>
+                                <input class="admin__control-text" id="<?= $fieldId ?>"
+                                       name="sample[<?= $escaper->escapeHtmlAttr($key) ?>]"
+                                       aria-describedby="<?= $fieldId ?>-hint" type="number" min="0"
+                                       step="<?= $kind === 'whole' ? '1' : 'any' ?>">
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </details>
+            <div class="kkgift-span">
+                <button class="action-secondary" type="submit" disabled><?= $escaper->escapeHtml(__('Run Preview')) ?></button>
+            </div>
+        </div>
+    </form>
+    <div class="kkgift-preview-result" data-preview-result role="status" aria-live="polite" hidden></div>
+</aside>

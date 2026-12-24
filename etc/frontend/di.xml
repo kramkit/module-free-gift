@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="KramKit\Checkout\Block\Checkout">
+        <plugin name="kramkit_gift_standalone_checkout" type="KramKit\FreeGift\Plugin\StandaloneCheckout"/>
+    </type>
+</config>

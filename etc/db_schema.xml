@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_gift_campaign" resource="default" engine="innodb" comment="Gift Campaigns">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="Campaign ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="1" comment="Revision"/>
+        <column xsi:type="smallint" name="enabled" unsigned="true" nullable="false" default="0" comment="Enabled"/>
+        <column xsi:type="int" name="priority" unsigned="true" nullable="false" default="10" comment="Priority"/>
+        <column xsi:type="varchar" name="experiment" length="48" nullable="true" comment="Experiment Key"/>
+        <column xsi:type="varchar" name="variant" length="1" nullable="true" comment="Experiment Arm"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_GIFT_CAMPAIGN_EXPERIMENT_VARIANT">
+            <column name="experiment"/><column name="variant"/>
+        </constraint>
+        <column xsi:type="mediumtext" name="settings" nullable="false" comment="Campaign Settings"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <index referenceId="KRAMKIT_GIFT_CAMPAIGN_ENABLED_PRIORITY" indexType="btree">
+            <column name="enabled"/><column name="priority"/>
+        </index>
+    </table>
+    <table name="kramkit_gift_exposure" resource="default" engine="innodb" comment="Unique Eligible Carts">
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false" comment="Campaign"/>
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Cart"/>
+        <column xsi:type="smallint" name="chosen" unsigned="true" nullable="false" default="0" comment="Ever Selected"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="First Offer"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="campaign_id"/><column name="quote_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_GIFT_EXPOSURE_CAMPAIGN" table="kramkit_gift_exposure" column="campaign_id" referenceTable="kramkit_gift_campaign" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_gift_hold" resource="default" engine="innodb" comment="Unsettled Reward Commitments">
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false" comment="Campaign"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store"/>
+        <column xsi:type="varchar" name="increment_id" length="50" nullable="false" comment="Order Reference"/>
+        <column xsi:type="decimal" name="amount" precision="20" scale="4" nullable="false" comment="Reserved Base Savings"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Base Currency"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Reservation Time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="campaign_id"/><column name="store_id"/><column name="increment_id"/></constraint>
+    </table>
+    <table name="quote" resource="checkout">
+        <column xsi:type="varchar" name="kramkit_gift_seed" length="32" nullable="true" comment="Gift Experiment Assignment Seed"/>
+        <column xsi:type="mediumtext" name="kramkit_gift_choices" nullable="true" comment="Gift Preferences"/>
+    </table>
+    <table name="quote_item" resource="checkout">
+        <column xsi:type="int" name="kramkit_gift_id" unsigned="true" nullable="true" comment="Gift Campaign ID"/>
+        <column xsi:type="decimal" name="kramkit_gift_base_price" precision="20" scale="4" nullable="true" comment="Gift Catalog Base Unit Price"/>
+    </table>
+    <table name="sales_order_item" resource="sales">
+        <column xsi:type="int" name="kramkit_gift_id" unsigned="true" nullable="true" comment="Gift Campaign ID"/>
+        <column xsi:type="decimal" name="kramkit_gift_base_price" precision="20" scale="4" nullable="true" comment="Gift Catalog Base Unit Price"/>
+        <index referenceId="SALES_ORDER_ITEM_KRAMKIT_GIFT_ID" indexType="btree"><column name="kramkit_gift_id"/></index>
+    </table>
+</schema>

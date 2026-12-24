@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body><referenceContainer name="content"><block class="KramKit\FreeGift\Block\Storefront\Offers" name="kramkit.gift.cart" template="KramKit_FreeGift::offers.phtml" after="checkout.cart"><arguments><argument name="placement" xsi:type="string">cart</argument></arguments></block></referenceContainer></body>
+</page>

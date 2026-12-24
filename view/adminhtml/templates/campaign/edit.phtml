@@ -1,0 +1,379 @@
+<?php
+/** @var \KramKit\FreeGift\Block\Adminhtml\Campaign\Editor $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$campaign = $block->campaign();
+$edit = !empty($campaign['id']);
+$campaignName = is_string($campaign['name'] ?? null) ? $campaign['name'] : '';
+$stores = $block->storeViews();
+$finderStores = $block->storeViews(true);
+$assignedStores = array_map('intval', array_filter((array)($campaign['store_ids'] ?? []), 'is_scalar'));
+$finderStore = array_key_first(array_intersect_key($finderStores, array_fill_keys($assignedStores, true)))
+    ?? array_key_first($finderStores);
+$groups = $block->customerGroups();
+
+$label = static function (string $field, $title, $help = null) use ($escaper): void { ?>
+    <label for="kkgift-<?= $escaper->escapeHtmlAttr($field) ?>"><?= $escaper->escapeHtml($title) ?></label>
+    <?php if ($help): ?>
+        <span class="kkgift-hint" id="kkgift-hint-<?= $escaper->escapeHtmlAttr($field) ?>">
+            <?= $escaper->escapeHtml($help) ?>
+        </span>
+    <?php endif;
+};
+
+$input = static function (
+    string $field,
+    $title,
+    $help = null,
+    string $type = 'text',
+    array $constraints = []
+) use ($label, $campaign, $escaper): void {
+    $value = $campaign[$field] ?? '';
+    $value = is_scalar($value) ? (string)$value : '';
+    if ($type === 'datetime-local') {
+        $value = str_replace(' ', 'T', $value);
+    }
+    ?>
+    <div class="kkgift-field" data-field="<?= $escaper->escapeHtmlAttr($field) ?>">
+        <?php $label($field, $title, $help); ?>
+        <input class="admin__control-text" id="kkgift-<?= $escaper->escapeHtmlAttr($field) ?>"
+               name="campaign[<?= $escaper->escapeHtmlAttr($field) ?>]"
+               type="<?= $escaper->escapeHtmlAttr($type) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>"
+               <?php if ($help): ?>aria-describedby="kkgift-hint-<?= $escaper->escapeHtmlAttr($field) ?>"<?php endif; ?>
+               <?php foreach ($constraints as $attribute => $setting): ?>
+                    <?= $escaper->escapeHtmlAttr($attribute) ?>="<?= $escaper->escapeHtmlAttr($setting) ?>"
+               <?php endforeach; ?>>
+    </div>
+    <?php
+};
+
+$textarea = static function (
+    string $field,
+    $title,
+    $help,
+    int $rows = 3
+) use ($label, $campaign, $escaper): void {
+    $value = $campaign[$field] ?? '';
+    if (is_array($value)) {
+        $value = implode("\n", array_filter($value, 'is_scalar'));
+    }
+    ?>
+    <div class="kkgift-field" data-field="<?= $escaper->escapeHtmlAttr($field) ?>">
+        <?php $label($field, $title, $help); ?>
+        <textarea class="admin__control-textarea" id="kkgift-<?= $escaper->escapeHtmlAttr($field) ?>"
+                  name="campaign[<?= $escaper->escapeHtmlAttr($field) ?>]" rows="<?= $rows ?>"
+                  aria-describedby="kkgift-hint-<?= $escaper->escapeHtmlAttr($field) ?>"
+        ><?= $escaper->escapeHtml($value) ?></textarea>
+    </div>
+    <?php
+};
+
+$select = static function (
+    string $field,
+    $title,
+    array $options,
+    $help,
+    bool $multiple = false
+) use ($label, $campaign, $escaper): void {
+    $selection = array_map('strval', array_filter((array)($campaign[$field] ?? []), 'is_scalar'));
+    if ($multiple) {
+        foreach ($selection as $selectedId) {
+            $options[$selectedId] ??= __('Unavailable (ID %1)', $selectedId);
+        }
+    }
+    ?>
+    <div class="kkgift-field" data-field="<?= $escaper->escapeHtmlAttr($field) ?>"
+        <?php if ($field === 'free_representation' && ($campaign['price_type'] ?? 'free') !== 'free'): ?>hidden<?php endif; ?>>
+        <?php $label($field, $title, $help); ?>
+        <select class="admin__control-select" id="kkgift-<?= $escaper->escapeHtmlAttr($field) ?>"
+                name="campaign[<?= $escaper->escapeHtmlAttr($field) ?>]<?= $multiple ? '[]' : '' ?>"
+                <?= $multiple ? 'multiple size="5"' : '' ?>
+                <?php if ($field === 'free_representation' && ($campaign['price_type'] ?? 'free') !== 'free'): ?>disabled<?php endif; ?>
+                aria-describedby="kkgift-hint-<?= $escaper->escapeHtmlAttr($field) ?>">
+            <?php foreach ($options as $value => $text): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                        <?= in_array((string)$value, $selection, true) ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($text) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <?php
+};
+
+$toggle = static function (string $field, $title, $help) use ($campaign, $escaper): void { ?>
+    <div class="kkgift-toggle" data-field="<?= $escaper->escapeHtmlAttr($field) ?>">
+        <input type="hidden" name="campaign[<?= $escaper->escapeHtmlAttr($field) ?>]" value="0">
+        <label>
+            <input type="checkbox" name="campaign[<?= $escaper->escapeHtmlAttr($field) ?>]"
+                   value="1" <?= !empty($campaign[$field]) ? 'checked' : '' ?>
+                   aria-describedby="kkgift-hint-<?= $escaper->escapeHtmlAttr($field) ?>">
+            <span><?= $escaper->escapeHtml($title) ?></span>
+        </label>
+        <span class="kkgift-hint" id="kkgift-hint-<?= $escaper->escapeHtmlAttr($field) ?>">
+            <?= $escaper->escapeHtml($help) ?>
+        </span>
+    </div>
+    <?php
+};
+
+$presets = [
+    'spend' => [__('Gift with minimum spend'), __('Give one free gift on carts over a subtotal you choose.')],
+    'same' => [__('Buy two, get one'), __('Add a free unit of the same qualifying SKU for every two bought.')],
+    'choice' => [__('Let shoppers choose'), __('Offer shoppers a choice of gifts after they meet a cart minimum.')],
+    'paid' => [__('Optional paid add-on'), __('Unlock a product at a fixed price after a cart minimum.')]
+];
+$nav = [
+    'details' => __('Campaign details'),
+    'eligibility' => __('Eligibility'),
+    'reward' => __('Reward'),
+    'banner' => __('Banner design'),
+    'schedule' => __('Schedule and audience'),
+    'limits' => __('Limits and experiments')
+];
+?>
+<div class="kkgift kkgift-editor" data-mage-init='{"KramKit_FreeGift/js/editor":{}}'>
+    <div class="kkgift-banner">
+        <div>
+            <a class="kkgift-back" href="<?= $escaper->escapeUrl($block->getUrl('kramkitgiftadmin/campaign/index')) ?>">
+                <?= $escaper->escapeHtml(__('All gift campaigns')) ?>
+            </a>
+            <h1><?= $escaper->escapeHtml($edit ? ($campaignName ?: __('Edit Gift Campaign')) : __('New gift campaign')) ?></h1>
+            <p><?= $escaper->escapeHtml(__('Set the offer, choose who can earn it, and try a sample basket before saving.')) ?></p>
+        </div>
+        <button form="kkgift-editor-form" class="action-primary" type="submit">
+            <?= $escaper->escapeHtml(__('Save Campaign')) ?>
+        </button>
+    </div>
+
+    <?php if (!$edit): ?>
+        <section class="kkgift-panel kkgift-presets" aria-labelledby="kkgift-start-title">
+            <div class="kkgift-panel-heading">
+                <h2 id="kkgift-start-title"><?= $escaper->escapeHtml(__('Quick starts')) ?></h2>
+                <p><?= $escaper->escapeHtml(__('Pick an offer to fill in its eligibility and reward settings.')) ?></p>
+            </div>
+            <div class="kkgift-preset-grid">
+                <?php foreach ($presets as $key => [$title, $description]): ?>
+                    <button class="kkgift-preset" type="button" aria-pressed="false"
+                            data-preset="<?= $escaper->escapeHtmlAttr($key) ?>">
+                        <strong><?= $escaper->escapeHtml($title) ?></strong>
+                        <span><?= $escaper->escapeHtml($description) ?></span>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+            <p class="kkgift-sr-only" role="status" data-preset-message></p>
+        </section>
+    <?php endif; ?>
+
+    <nav class="kkgift-jumps" aria-label="<?= $escaper->escapeHtmlAttr(__('Campaign editor sections')) ?>">
+        <?php foreach ($nav as $id => $sectionLabel): ?>
+            <a href="#kkgift-<?= $escaper->escapeHtmlAttr($id) ?>"><?= $escaper->escapeHtml($sectionLabel) ?></a>
+        <?php endforeach; ?>
+        <a href="#kkgift-preview"><?= $escaper->escapeHtml(__('Basket preview')) ?></a>
+    </nav>
+
+    <div class="kkgift-workbench">
+        <form id="kkgift-editor-form" method="post" class="kkgift-details"
+              action="<?= $escaper->escapeUrl($block->getUrl('kramkitgiftadmin/campaign/save')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?php if ($edit): ?>
+                <input type="hidden" name="campaign[id]" value="<?= (int)$campaign['id'] ?>">
+                <input type="hidden" name="campaign[revision]" value="<?= (int)$campaign['revision'] ?>">
+            <?php endif; ?>
+
+            <section id="kkgift-details" class="kkgift-panel" aria-labelledby="kkgift-details-title">
+                <div class="kkgift-panel-heading">
+                    <h2 id="kkgift-details-title"><?= $escaper->escapeHtml($nav['details']) ?></h2>
+                </div>
+                <div class="kkgift-fields">
+                    <?php
+                    $input('name', __('Campaign name'), __('Required. Used in the campaign library.'), 'text', [
+                        'required' => 'required', 'maxlength' => '160'
+                    ]);
+                    $input('title', __('Storefront title'), __('Shown to shoppers with the offer.'), 'text', ['maxlength' => '160']);
+                    $textarea('description', __('Storefront description'), __('Explain the offer in plain text.'), 2);
+                    $input('label', __('Cart label'), __('Short label for reward lines in the cart.'), 'text', ['maxlength' => '60']);
+                    $toggle('teaser', __('Show progress toward the next reward'), __('Show qualifying shoppers how much more they need to add.'));
+                    ?>
+                </div>
+            </section>
+
+            <section id="kkgift-eligibility" class="kkgift-panel" aria-labelledby="kkgift-eligibility-title">
+                <div class="kkgift-panel-heading">
+                    <h2 id="kkgift-eligibility-title"><?= $escaper->escapeHtml($nav['eligibility']) ?></h2>
+                    <p><?= $escaper->escapeHtml(__('Eligibility counts paid items that match your product filters.')) ?></p>
+                </div>
+                <div class="kkgift-fields">
+                    <?php
+                    $select('trigger', __('Award for'), [
+                        'cart' => __('Qualifying cart'),
+                        'spend' => __('Each qualifying spend step'),
+                        'quantity' => __('Each qualifying quantity step'),
+                        'per_sku' => __('Each quantity step per SKU'),
+                        'same' => __('Buy X, reward the same SKU'),
+                        'distinct' => __('Each step of distinct SKUs'),
+                        'cheapest' => __('Reward the cheapest qualifying SKU'),
+                        'most_expensive' => __('Reward the most expensive qualifying SKU')
+                    ], __('Choose what shoppers need to earn an award.'));
+                    $input('threshold', __('Award threshold'), __('Spend in base currency, or a count of qualifying items or SKUs.'), 'number', [
+                        'min' => '0.0001',
+                        'step' => 'any'
+                    ]);
+                    $input('min_amount', __('Minimum subtotal'), __('Base currency. Leave blank for no minimum.'), 'number', ['min' => '0', 'step' => 'any']);
+                    $input('max_amount', __('Maximum subtotal'), __('Base currency. Leave blank for no maximum.'), 'number', ['min' => '0', 'step' => 'any']);
+                    $input('min_qty', __('Minimum paid quantity'), __('Leave blank for no quantity minimum.'), 'number', ['min' => '0', 'step' => 'any']);
+                    ?>
+                </div>
+
+                <details class="kkgift-advanced">
+                    <summary><?= $escaper->escapeHtml(__('Product, coupon and checkout filters')) ?></summary>
+                    <div class="kkgift-fields">
+                        <?php
+                        $textarea('include_skus', __('Include SKUs'), __('Separate values with commas or line breaks. Leave blank to allow any SKU.'));
+                        $textarea('exclude_skus', __('Exclude SKUs'), __('Separate values with commas or line breaks.'));
+                        $textarea('category_ids', __('Include category IDs'), __('Separate numeric category IDs with commas or line breaks.'));
+                        $textarea('exclude_category_ids', __('Exclude category IDs'), __('Separate numeric category IDs with commas or line breaks.'));
+                        $input('coupon', __('Required coupon code'), __('Enter the exact code shoppers must apply.'));
+                        $input('rule_id', __('Required cart price rule ID'), __('Optional Magento cart price rule that must qualify.'), 'number', ['min' => '0', 'step' => '1']);
+                        $textarea('countries', __('Shipping countries'), __('Use two-letter country codes such as DE or US.'));
+                        $textarea('shipping_methods', __('Shipping method codes'), __('Enter full method codes such as flatrate_flatrate, one per line.'));
+                        $textarea('payment_methods', __('Payment method codes'), __('Enter codes such as checkmo, one per line.'));
+                        ?>
+                    </div>
+                </details>
+                <?php $block->getChildBlock('conditions')->setData('conditions', $campaign['conditions'] ?? []); ?>
+                <?= $block->getChildHtml('conditions') ?>
+            </section>
+
+            <section id="kkgift-reward" class="kkgift-panel" aria-labelledby="kkgift-reward-title">
+                <div class="kkgift-panel-heading">
+                    <h2 id="kkgift-reward-title"><?= $escaper->escapeHtml($nav['reward']) ?></h2>
+                    <p><?= $escaper->escapeHtml(__('Paid offers always require the shopper to choose the reward.')) ?></p>
+                </div>
+                <div class="kkgift-fields">
+                    <?php
+                    $select('mode', __('Delivery'), [
+                        'auto' => __('Add automatically'),
+                        'choose' => __('Let shoppers choose'),
+                        'all' => __('Offer every listed SKU')
+                    ], __('Automatic rewards follow the order of the reward SKUs.'));
+                    $select('recommendation', __('Gift recommendations'), ['off' => __('Keep campaign order'), 'cart' => __('Match this cart'), 'history' => __('Match this cart and past purchases')], __('Only ranks available choices. Customer history stays private.'));
+                    $select('price_type', __('Reward price'), [
+                        'free' => __('Free'),
+                        'fixed' => __('Fixed price'),
+                        'percent' => __('Percentage discount'),
+                        'amount' => __('Fixed amount off')
+                    ], __('Applies to reward units only.'));
+                    $select('free_representation', __('Free gift representation'), [
+                        'zero' => __('Zero unit price'),
+                        'discount' => __('Regular price with a 100% discount')
+                    ], __('This choice can change the displayed subtotal and how taxes and cart rules apply. Review the results with your store settings.'));
+                    ?>
+                    <div class="kkgift-reward-products" data-reward-products>
+                        <?php $textarea('gift_skus', __('Reward SKUs'), __('Enter SKUs in priority order, separated by commas or line breaks.')); ?>
+                        <div class="kkgift-finder" data-product-finder
+                             data-url="<?= $escaper->escapeUrl($block->getUrl('kramkitgiftadmin/campaign/products', [
+                                 '_query' => ['isAjax' => 'true']
+                             ])) ?>">
+                            <h3><?= $escaper->escapeHtml(__('Find reward products')) ?></h3>
+                            <p class="kkgift-hint" id="kkgift-finder-hint">
+                                <?= $escaper->escapeHtml(__('Search the catalog for this store view. Configurable and grouped products expand to eligible child SKUs in the shopper’s store view. Bundles use their catalog default selections.')) ?>
+                            </p>
+                            <div class="kkgift-field">
+                                <label for="kkgift-finder-store"><?= $escaper->escapeHtml(__('Catalog store view')) ?></label>
+                                <select class="admin__control-select" id="kkgift-finder-store" data-finder-store>
+                                    <?php foreach ($finderStores as $storeId => $storeLabel): ?>
+                                        <option value="<?= (int)$storeId ?>"
+                                                <?= $storeId === $finderStore ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml($storeLabel) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="kkgift-field">
+                                <label for="kkgift-finder-query"><?= $escaper->escapeHtml(__('Product name or SKU')) ?></label>
+                                <div class="kkgift-finder-query">
+                                    <input class="admin__control-text" id="kkgift-finder-query" type="search"
+                                           maxlength="80" aria-describedby="kkgift-finder-hint"
+                                           autocomplete="off" data-finder-query>
+                                    <button class="action-secondary" type="button" disabled data-finder-search
+                                            aria-controls="kkgift-finder-results">
+                                        <?= $escaper->escapeHtml(__('Search')) ?>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="kkgift-finder-status kkgift-hint" data-finder-status role="status"></p>
+                            <ul class="kkgift-finder-list" id="kkgift-finder-results" data-finder-results
+                                aria-label="<?= $escaper->escapeHtmlAttr(__('Product search results')) ?>" hidden></ul>
+                            <div class="kkgift-finder-selection" data-finder-selection hidden>
+                                <h4 id="kkgift-finder-selection-title"><?= $escaper->escapeHtml(__('Reward SKU order')) ?></h4>
+                                <ol class="kkgift-finder-list" data-finder-selected
+                                    aria-labelledby="kkgift-finder-selection-title"></ol>
+                            </div>
+                            <p class="kkgift-sr-only" role="status" data-finder-action-status></p>
+                        </div>
+                    </div>
+                    <?php
+                    $input('value', __('Price or discount'), __('Base currency, or a percentage from 0 to 100.'), 'number', ['min' => '0', 'step' => 'any']);
+                    $input('floor', __('Minimum reward price'), __('Optional base-currency floor after the discount.'), 'number', ['min' => '0', 'step' => 'any']);
+                    $input('units', __('Reward units per award'), null, 'number', ['min' => '1', 'step' => '1', 'required' => 'required']);
+                    $input('cap', __('Maximum reward units per cart'), __('Total across all reward SKUs.'), 'number', ['min' => '1', 'step' => '1', 'required' => 'required']);
+                    $input('per_sku_cap', __('Maximum units per reward SKU'), __('Leave blank for no per-SKU maximum.'), 'number', ['min' => '0', 'step' => '1']);
+                    $toggle('free_shipping', __('Mark reward lines for free shipping'), __('Supported per-item carriers skip these reward units when calculating shipping. Other items follow the cart’s normal shipping rules.'));
+                    ?>
+                </div>
+            </section>
+
+            <?php $block->getChildBlock('banner')->setData('banner', $campaign['banner'] ?? []); ?>
+            <?= $block->getChildHtml('banner', false) ?>
+
+            <section id="kkgift-schedule" class="kkgift-panel" aria-labelledby="kkgift-schedule-title">
+                <div class="kkgift-panel-heading">
+                    <h2 id="kkgift-schedule-title"><?= $escaper->escapeHtml($nav['schedule']) ?></h2>
+                    <p><?= $escaper->escapeHtml(__('Enter dates and times in UTC. Leave a bound blank for an open schedule.')) ?></p>
+                </div>
+                <div class="kkgift-fields">
+                    <?php
+                    $toggle('enabled', __('Enable campaign'), __('An enabled campaign runs when its schedule and eligibility conditions are met.'));
+                    $toggle('countdown', __('Show storefront countdown'), __('Show the time left when the campaign has an end date.'));
+                    $input('starts_at', __('Starts at (UTC)'), null, 'datetime-local', ['step' => '1']);
+                    $input('ends_at', __('Ends at (UTC)'), null, 'datetime-local', ['step' => '1']);
+                    $select('store_ids', __('Store views'), $stores, __('Select the store views to include, or leave all unselected.'), true);
+                    $select('group_ids', __('Customer groups'), $groups, __('Select the customer groups to include, or leave all unselected.'), true);
+                    $input('priority', __('Priority'), __('Campaigns with a lower number are evaluated first.'), 'number', ['min' => '0', 'step' => '1']);
+                    $input('pool', __('Exclusive group'), __('Campaigns sharing this name compete. The first eligible one wins.'), 'text', ['maxlength' => '64']);
+                    $toggle('stop', __('Stop lower-priority campaigns'), __('When this campaign qualifies, stop evaluating campaigns after it.'));
+                    ?>
+                </div>
+            </section>
+
+            <section id="kkgift-limits" class="kkgift-panel" aria-labelledby="kkgift-limits-title">
+                <div class="kkgift-panel-heading">
+                    <h2 id="kkgift-limits-title"><?= $escaper->escapeHtml($nav['limits']) ?></h2>
+                    <p><?= $escaper->escapeHtml(__('Set lifetime spending and order limits, or compare two offers with an A/B experiment.')) ?></p>
+                </div>
+                <div class="kkgift-fields">
+                    <?php
+                    $input('budget', __('Lifetime reward savings budget'), __('Use the base currency of the selected store views. All selected views must use the same base currency. Enter 0 for no budget.'), 'number', ['min' => '0', 'step' => 'any']);
+                    $input('order_cap', __('Lifetime reward order limit'), __('Maximum orders that may include a reward from this campaign. Enter 0 for no limit.'), 'number', ['min' => '0', 'step' => '1']);
+                    $input('min_margin', __('Minimum estimated cart margin (%)'), __('Requires known catalog costs and includes the reward. Enter 0 to skip the margin check.'), 'number', ['min' => '0', 'max' => '100', 'step' => 'any']);
+                    $input('experiment', __('A/B experiment key'), __('Give both campaigns the same key. Use up to 48 ASCII letters, digits, underscores or hyphens.'), 'text', [
+                        'maxlength' => '48', 'pattern' => '[A-Za-z0-9_\-]+'
+                    ]);
+                    $select('variant', __('Variant'), ['A' => __('A'), 'B' => __('B')], __('Each variant uses its own campaign.'));
+                    $input('allocation', __('Traffic assigned to A (%)'), __('Use the same percentage in both campaigns. Variant B receives the rest.'), 'number', ['min' => '1', 'max' => '99', 'step' => '1']);
+                    ?>
+                </div>
+            </section>
+
+            <div class="kkgift-save-row">
+                <a href="<?= $escaper->escapeUrl($block->getUrl('kramkitgiftadmin/campaign/index')) ?>">
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </a>
+                <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Save Campaign')) ?></button>
+            </div>
+        </form>
+
+        <?php $block->getChildBlock('preview')->setData(['stores' => $stores, 'groups' => $groups]); ?>
+        <?= $block->getChildHtml('preview') ?>
+    </div>
+</div>

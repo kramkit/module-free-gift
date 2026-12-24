@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_FreeGift::css/gifts.css"/>
+        <css src="KramKit_FreeGift::css/banner.css"/>
+        <script src="KramKit_FreeGift::js/banner.js"/>
+        <script src="KramKit_FreeGift::js/offers.js"/>
+    </head>
+    <body><referenceContainer name="before.body.end"><block class="KramKit\FreeGift\Block\Storefront\Offers" name="kramkit.gift.header" template="KramKit_FreeGift::offers.phtml"><arguments><argument name="placement" xsi:type="string">header</argument></arguments></block></referenceContainer></body>
+</page>

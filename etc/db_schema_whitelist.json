@@ -1,0 +1,67 @@
+{
+    "kramkit_gift_campaign": {
+        "column": {
+            "id": true,
+            "revision": true,
+            "enabled": true,
+            "priority": true,
+            "settings": true,
+            "updated_at": true,
+            "experiment": true,
+            "variant": true
+        },
+        "index": {
+            "KRAMKIT_GIFT_CAMPAIGN_ENABLED_PRIORITY": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_GIFT_CAMPAIGN_EXPERIMENT_VARIANT": true
+        }
+    },
+    "quote": {
+        "column": {
+            "kramkit_gift_choices": true,
+            "kramkit_gift_seed": true
+        }
+    },
+    "quote_item": {
+        "column": {
+            "kramkit_gift_id": true,
+            "kramkit_gift_base_price": true
+        }
+    },
+    "sales_order_item": {
+        "column": {
+            "kramkit_gift_id": true,
+            "kramkit_gift_base_price": true
+        },
+        "index": {
+            "SALES_ORDER_ITEM_KRAMKIT_GIFT_ID": true
+        }
+    },
+    "kramkit_gift_exposure": {
+        "column": {
+            "campaign_id": true,
+            "quote_id": true,
+            "chosen": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_GIFT_EXPOSURE_CAMPAIGN_ID_KRAMKIT_GIFT_CAMPAIGN_ID": true
+        }
+    },
+    "kramkit_gift_hold": {
+        "column": {
+            "campaign_id": true,
+            "store_id": true,
+            "increment_id": true,
+            "amount": true,
+            "currency": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

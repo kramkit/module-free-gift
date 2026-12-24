@@ -1,0 +1,83 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$tree = (array)$block->getData('conditions');
+$scalar = static fn ($value) => is_scalar($value) ? (string)$value : '';
+$inputValue = static function ($value) use ($scalar): string {
+    if (is_array($value)) {
+        return implode("\n", array_map($scalar, $value));
+    }
+
+    return $scalar($value);
+};
+
+$groups = [];
+foreach ((array)($tree['groups'] ?? []) as $group) {
+    $group = (array)$group;
+    $rules = [];
+    foreach ((array)($group['rules'] ?? []) as $rule) {
+        $rule = (array)$rule;
+        $rules[] = [
+            'field' => $scalar($rule['field'] ?? ''),
+            'operator' => $scalar($rule['operator'] ?? ''),
+            'attribute' => $scalar($rule['attribute'] ?? ''),
+            'value' => $inputValue($rule['value'] ?? '')
+        ];
+    }
+    $groups[] = ['match' => $scalar($group['match'] ?? 'all'), 'rules' => $rules];
+}
+$initial = ['match' => $scalar($tree['match'] ?? 'all'), 'groups' => $groups];
+
+$fields = [
+    'subtotal' => [__('Qualifying subtotal'), 'number', __('Base currency subtotal of matching paid items.')],
+    'quantity' => [__('Qualifying quantity'), 'number', __('Number of matching paid items in the current basket.')],
+    'distinct' => [__('Distinct qualifying SKUs'), 'number', __('Number of different matching paid SKUs in the current basket.')],
+    'skus' => [__('Basket SKUs'), 'set', __('Enter exact SKUs separated by commas or line breaks.')],
+    'categories' => [__('Basket categories'), 'set', __('Enter category IDs separated by commas or line breaks.')],
+    'attribute' => [__('Basket product attribute'), 'set', __('Enter raw attribute values or option IDs, separated by commas or line breaks.')],
+    'countries' => [__('Shipping country'), 'set', __('Enter two-letter country codes such as DE or US.')],
+    'group_id' => [__('Customer group ID'), 'number', __('Use the numeric customer group ID. The guest group is 0.')],
+    'orders' => [__('Previous orders'), 'number', __('Prior orders excluding cancellations for this customer on the website.')],
+    'spend' => [__('Previous spend'), 'number', __('Prior order amounts in the website base currency.')],
+    'days_since_order' => [__('Days since last order'), 'number', __('Whole days since the customer’s last qualifying order.')],
+    'account_days' => [__('Account age in days'), 'number', __('Whole days since the customer account was created.')],
+    'purchased_skus' => [__('Previously purchased SKUs'), 'set', __('Enter exact SKUs from prior purchases on this website.')],
+    'purchased_categories' => [__('Previously purchased categories'), 'set', __('Enter category IDs of products previously purchased on this website.')]
+];
+$operators = [
+    'number' => [
+        'eq' => __('is equal to'), 'neq' => __('is different from'), 'gt' => __('is greater than'),
+        'gte' => __('is at least'), 'lt' => __('is less than'), 'lte' => __('is at most')
+    ],
+    'set' => ['in' => __('includes any of'), 'not_in' => __('includes none of')]
+];
+?>
+<section class="kkgift-conditions" aria-labelledby="kkgift-conditions-title"
+         data-mage-init='{"KramKit_FreeGift/js/conditions":{}}'
+         data-conditions-definition="<?= $escaper->escapeHtmlAttr(json_encode(
+             ['fields' => $fields, 'operators' => $operators, 'initial' => $initial],
+             JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
+         )) ?>">
+    <h3 id="kkgift-conditions-title"><?= $escaper->escapeHtml(__('Condition groups')) ?></h3>
+    <p class="kkgift-hint" id="kkgift-conditions-help">
+        <?= $escaper->escapeHtml(__('Add groups to combine rules that must match all or any values. These conditions apply alongside the existing eligibility filters. Purchase history uses prior orders from signed-in shoppers on the current website.')) ?>
+    </p>
+    <div data-conditions-builder aria-describedby="kkgift-conditions-help">
+        <p data-conditions-fallback><?= $escaper->escapeHtml(__('Enable JavaScript to edit condition groups.')) ?></p>
+        <input type="hidden" name="campaign[conditions][match]" value="<?= $escaper->escapeHtmlAttr($initial['match']) ?>">
+        <?php foreach ($groups as $groupIndex => $group): ?>
+            <?php $groupName = 'campaign[conditions][groups][' . $groupIndex . ']'; ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($groupName . '[match]') ?>"
+                   value="<?= $escaper->escapeHtmlAttr($group['match']) ?>">
+            <?php foreach ($group['rules'] as $ruleIndex => $rule): ?>
+                <?php foreach ($rule as $key => $value): ?>
+                    <?php if ($key !== 'attribute' || $rule['field'] === 'attribute'): ?>
+                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($groupName . '[rules][' . $ruleIndex . '][' . $key . ']') ?>"
+                               value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            <?php endforeach; ?>
+        <?php endforeach; ?>
+    </div>
+    <p class="kkgift-sr-only" role="status" data-conditions-status></p>
+</section>

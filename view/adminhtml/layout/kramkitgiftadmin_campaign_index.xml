@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <css src="KramKit_FreeGift::css/workspace.css"/>
+    </head>
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="content">
+            <block class="KramKit\FreeGift\Block\Adminhtml\Campaign\Listing"
+                   name="kramkit.freegift.listing" template="KramKit_FreeGift::campaign/index.phtml">
+                <block class="KramKit\FreeGift\Block\Adminhtml\Campaign\Listing"
+                       name="kramkit.freegift.reporting" as="reporting"
+                       template="KramKit_FreeGift::campaign/reporting.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

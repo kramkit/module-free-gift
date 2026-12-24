@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default><kramkit_freegift><display>
+        <enabled>1</enabled>
+        <header>1</header>
+        <product>1</product>
+        <category>1</category>
+        <cart>1</cart>
+        <checkout>1</checkout>
+    </display></kramkit_freegift></default>
+</config>

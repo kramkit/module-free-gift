@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="kramkit_freegift" translate="label" sortOrder="379" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>KramKit Free Gift</label>
+            <tab>sales</tab>
+            <resource>KramKit_FreeGift::config</resource>
+            <group id="display" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Campaigns and placements</label>
+                <comment>Manage offers in Marketing → Promotions. Disabling campaigns removes reward lines on the next cart recalculation.</comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable gift campaigns</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="header" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Gift shortcut</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="product" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Product page preview</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="category" translate="label" type="select" sortOrder="35" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Category campaign banners</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="cart" translate="label" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Cart reward picker</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="checkout" translate="label" type="select" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Checkout reward picker</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+            <group id="commerce" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Adobe Commerce gift cards</label>
+                <comment>Requires native Gift Card and Gift Card Account modules. Only fixed catalog denominations are eligible.</comment>
+                <field id="denominations" translate="label comment" type="textarea" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Fixed denominations</label>
+                    <comment>Enter one exact SKU and base amount per line, for example GIFT-EMAIL=25.00. Leave blank for cards with a single fixed amount. An unavailable amount hides that card.</comment>
+                    <frontend_model>KramKit\FreeGift\Block\Adminhtml\Config\CardStatus</frontend_model>
+                    <backend_model>KramKit\FreeGift\Model\Config\Denominations</backend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

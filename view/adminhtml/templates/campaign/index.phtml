@@ -1,0 +1,186 @@
+<?php
+/** @var \KramKit\FreeGift\Block\Adminhtml\Campaign\Listing $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$workspace = $block->workspace();
+$filters = $block->filters();
+$statuses = $block->statuses();
+$indexUrl = $block->getUrl('kramkitgiftadmin/campaign/index');
+$newUrl = $block->getUrl('kramkitgiftadmin/campaign/edit');
+$duplicateUrl = $block->getUrl('kramkitgiftadmin/campaign/duplicate');
+$deleteUrl = $block->getUrl('kramkitgiftadmin/campaign/delete');
+?>
+<div class="kkgift" data-mage-init='{"KramKit_FreeGift/js/listing":{}}'>
+    <div class="kkgift-banner">
+        <div>
+            <h1><?= $escaper->escapeHtml(__('Gift campaigns')) ?></h1>
+            <p><?= $escaper->escapeHtml(__('Reward qualifying carts with a gift or an optional paid offer.')) ?></p>
+        </div>
+        <a class="action-primary" href="<?= $escaper->escapeUrl($newUrl) ?>">
+            <?= $escaper->escapeHtml(__('New Campaign')) ?>
+        </a>
+    </div>
+
+    <dl class="kkgift-overview">
+        <div>
+            <dt><?= $escaper->escapeHtml(__('Active campaigns')) ?></dt>
+            <dd>
+                <b><?= (int)$workspace['active'] ?></b>
+                <span class="kkgift-hint"><?= $escaper->escapeHtml($workspace['total'] === 1 ? __('1 campaign in total') : __('%1 campaigns in total', (int)$workspace['total'])) ?></span>
+            </dd>
+        </div>
+        <div>
+            <dt><?= $escaper->escapeHtml(__('Reward units ordered')) ?></dt>
+            <dd>
+                <b><?= (int)$workspace['units'] ?></b>
+                <span class="kkgift-hint"><?= $escaper->escapeHtml(__('Across campaigns')) ?></span>
+            </dd>
+        </div>
+        <div>
+            <dt><?= $escaper->escapeHtml(__('Campaign order attributions')) ?></dt>
+            <dd>
+                <b><?= (int)$workspace['orders'] ?></b>
+                <span class="kkgift-hint"><?= $escaper->escapeHtml(__('One order can qualify for several campaigns.')) ?></span>
+            </dd>
+        </div>
+    </dl>
+
+    <section class="kkgift-panel" aria-labelledby="kkgift-list-title">
+        <div class="kkgift-panel-heading">
+            <h2 id="kkgift-list-title"><?= $escaper->escapeHtml(__('Campaign library')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Order results exclude cancellations. Reward revenue and savings use the order base currency and are shown only for campaigns with a single currency.')) ?></p>
+        </div>
+        <form class="kkgift-filters" method="get" action="<?= $escaper->escapeUrl($indexUrl) ?>">
+            <div class="kkgift-field">
+                <label for="kkgift-search"><?= $escaper->escapeHtml(__('Search campaigns')) ?></label>
+                <input class="admin__control-text" id="kkgift-search" name="search" type="search" maxlength="120"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Name, title or SKU')) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($filters['search']) ?>">
+            </div>
+            <div class="kkgift-field">
+                <label for="kkgift-status"><?= $escaper->escapeHtml(__('Status')) ?></label>
+                <select class="admin__control-select" id="kkgift-status" name="status">
+                    <option value=""><?= $escaper->escapeHtml(__('All statuses')) ?></option>
+                    <?php foreach ($statuses as $value => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                            <?= $filters['status'] === $value ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Apply Filters')) ?></button>
+            <?php if ($filters['search'] || $filters['status']): ?>
+                <a href="<?= $escaper->escapeUrl($indexUrl) ?>"><?= $escaper->escapeHtml(__('Clear filters')) ?></a>
+            <?php endif; ?>
+        </form>
+
+        <?php if ($workspace['rows']): ?>
+            <div class="kkgift-table-wrap" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Gift campaigns')) ?>"
+                 tabindex="0">
+                <table class="kkgift-table">
+                    <thead>
+                        <tr>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Campaign')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Status and schedule (UTC)')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Priority')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Orders')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Units')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Reward revenue')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Shopper savings')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Actions')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($workspace['rows'] as $campaign): ?>
+                            <?php
+                            $id = (int)$campaign['id'];
+                            $stats = $workspace['metrics'][$id] ?? [];
+                            $currency = $block->currency($campaign, $stats);
+                            $editUrl = $block->getUrl('kramkitgiftadmin/campaign/edit', ['id' => $id]);
+                            ?>
+                            <tr>
+                                <th scope="row">
+                                    <a class="kkgift-campaign-name" href="<?= $escaper->escapeUrl($editUrl) ?>">
+                                        <?= $escaper->escapeHtml($campaign['name']) ?>
+                                    </a>
+                                    <?php if ($campaign['title'] && $campaign['title'] !== $campaign['name']): ?>
+                                        <span class="kkgift-cell-note"><?= $escaper->escapeHtml($campaign['title']) ?></span>
+                                    <?php endif; ?>
+                                </th>
+                                <td>
+                                    <span class="kkgift-status is-<?= $escaper->escapeHtmlAttr($campaign['status']) ?>">
+                                        <?= $escaper->escapeHtml($statuses[$campaign['status']]) ?>
+                                    </span>
+                                    <span class="kkgift-cell-note">
+                                        <?= $escaper->escapeHtml($block->schedule($campaign)) ?>
+                                    </span>
+                                </td>
+                                <td><?= (int)$campaign['priority'] ?></td>
+                                <td><?= (int)($stats['orders'] ?? 0) ?></td>
+                                <td><?= (int)($stats['units'] ?? 0) ?></td>
+                                <td><?= $escaper->escapeHtml($block->amount($stats['revenue'] ?? 0, $currency)) ?></td>
+                                <td><?= $escaper->escapeHtml($block->amount($stats['savings'] ?? 0, $currency)) ?></td>
+                                <td>
+                                    <div class="kkgift-row-actions">
+                                        <form method="post" action="<?= $escaper->escapeUrl($duplicateUrl) ?>">
+                                            <input type="hidden" name="form_key"
+                                                   value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                                            <input type="hidden" name="id" value="<?= $id ?>">
+                                            <button type="submit" class="kkgift-link">
+                                                <?= $escaper->escapeHtml(__('Duplicate')) ?>
+                                            </button>
+                                        </form>
+                                        <form method="post" action="<?= $escaper->escapeUrl($deleteUrl) ?>" data-confirm-delete>
+                                            <input type="hidden" name="form_key"
+                                                   value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                                            <input type="hidden" name="id" value="<?= $id ?>">
+                                            <input type="hidden" name="revision" value="<?= (int)$campaign['revision'] ?>">
+                                            <button type="submit" class="kkgift-link kkgift-danger" disabled>
+                                                <?= $escaper->escapeHtml(__('Delete')) ?>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="kkgift-pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Campaign pages')) ?>">
+                <span><?= $escaper->escapeHtml($workspace['count'] === 1 ? __('1 campaign found') : __('%1 campaigns found', $workspace['count'])) ?></span>
+                <?php if ($workspace['pages'] > 1): ?>
+                    <div class="kkgift-row-actions">
+                        <?php if ($workspace['page'] > 1): ?>
+                            <a href="<?= $escaper->escapeUrl($block->pageUrl($workspace['page'] - 1)) ?>">
+                                <?= $escaper->escapeHtml(__('Previous')) ?>
+                            </a>
+                        <?php endif; ?>
+                        <span><?= $escaper->escapeHtml(__('Page %1 of %2', $workspace['page'], $workspace['pages'])) ?></span>
+                        <?php if ($workspace['page'] < $workspace['pages']): ?>
+                            <a href="<?= $escaper->escapeUrl($block->pageUrl($workspace['page'] + 1)) ?>">
+                                <?= $escaper->escapeHtml(__('Next')) ?>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+            </nav>
+        <?php else: ?>
+            <div class="kkgift-empty">
+                <?php if ($workspace['total']): ?>
+                    <h3><?= $escaper->escapeHtml(__('No campaigns match your filters.')) ?></h3>
+                    <a href="<?= $escaper->escapeUrl($indexUrl) ?>"><?= $escaper->escapeHtml(__('Clear filters')) ?></a>
+                <?php else: ?>
+                    <h3><?= $escaper->escapeHtml(__('No gift campaigns yet')) ?></h3>
+                    <p><?= $escaper->escapeHtml(__('Choose a starting point or create your own offer.')) ?></p>
+                    <a class="action-secondary" href="<?= $escaper->escapeUrl($newUrl) ?>">
+                        <?= $escaper->escapeHtml(__('Create a Campaign')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+    <?php if ($workspace['rows']): ?>
+        <?php $block->getChildBlock('reporting')->setData('workspace', $workspace); ?>
+        <?= $block->getChildHtml('reporting') ?>
+    <?php endif; ?>
+</div>

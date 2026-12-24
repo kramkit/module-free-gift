@@ -1,0 +1,85 @@
+type Query {
+    kramkitGiftOffers(cart_id: String!): [KramKitGiftOffer!]!
+        @resolver(class: "KramKit\\FreeGift\\Model\\Resolver\\GiftOffers")
+        @doc(description: "Return available gift offers for the specified cart.")
+        @cache(cacheable: false)
+}
+
+type Mutation {
+    kramkitUpdateGiftChoice(input: KramKitGiftChoiceInput!): [KramKitGiftOffer!]!
+        @resolver(class: "KramKit\\FreeGift\\Model\\Resolver\\UpdateGiftChoice")
+        @doc(description: "Update one gift preference and return the refreshed cart offers.")
+}
+
+input KramKitGiftChoiceInput {
+    cart_id: String!
+    campaign_id: ID!
+    token: String! @doc(description: "The token from the latest offer shown to the shopper.")
+    action: KramKitGiftChoiceAction!
+    items: [KramKitGiftItemInput!]
+}
+
+enum KramKitGiftChoiceAction {
+    SAVE
+    DECLINE
+    RESET
+}
+
+input KramKitGiftItemInput {
+    sku: String!
+    quantity: Int!
+}
+
+type KramKitGiftOffer {
+    id: ID!
+    token: String!
+    title: String!
+    description: String!
+    label: String!
+    eligible: Boolean!
+    limit: Int!
+    selected: [KramKitGiftSelection!]!
+    options: [KramKitGiftOption!]!
+    progress: Float!
+    remaining: String!
+    metric: String!
+    declined: Boolean!
+    ends_at: String!
+    mode: String!
+    banner: KramKitGiftBanner @doc(description: "Opt-in banner artwork and placement settings. Copy is plain text.")
+}
+
+type KramKitGiftBanner {
+    enabled: Boolean!
+    cart: Boolean!
+    checkout: Boolean!
+    product: Boolean!
+    category: Boolean!
+    palette: String!
+    layout: String!
+    eyebrow: String!
+    headline: String!
+    body: String!
+    cta: String!
+    image: Boolean!
+}
+
+type KramKitGiftSelection {
+    sku: String!
+    quantity: Int!
+}
+
+type KramKitGiftOption {
+    sku: String!
+    name: String!
+    details: String! @doc(description: "Localized bundle contents or gift card terms, empty for an ordinary option.")
+    image: String!
+    url: String!
+    price: String!
+    original: String!
+    recommended: Boolean! @doc(description: "An advisory match. The shopper's selected quantities are unchanged.")
+    recommendation_reason: String!
+    full_discount: Boolean! @doc(description: "The cart displays the regular price with a full discount.")
+    free: Boolean!
+    max: Int!
+}

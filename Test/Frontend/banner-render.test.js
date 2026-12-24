@@ -1,0 +1,16 @@
+'use strict';
+const assert = require('assert');
+global.window = {location: {href: 'https://store.example/cart'}};
+global.document = {createElement: tag => ({tag, children: [], appendChild(child) { this.children.push(child); }, addEventListener(name, fn) { this[name] = fn; }})};
+require('../../view/frontend/web/js/banner.js');
+const render = window.KramKitGiftBanner.render;
+const offer = {title: 'Gift', options: [{image: 'https://store.example/gift.jpg'}], banner: {enabled: 1, cart: 1, product: 0, image: 1, headline: '<gift>', palette: 'forest', layout: 'split'}};
+let clicked = false;
+const banner = render(offer, 'cart', s => s, () => { clicked = true; });
+assert.strictEqual(banner.children[0].children[0].textContent, '<gift>');
+assert.strictEqual(banner.children[1].src, 'https://store.example/gift.jpg');
+banner.children[0].children[1].click();
+assert(clicked);
+assert.strictEqual(render(offer, 'product', s => s, () => {}), null);
+offer.options[0].image = 'javascript:alert(1)';
+assert.strictEqual(render(offer, 'cart', s => s, () => {}).children.length, 1);
