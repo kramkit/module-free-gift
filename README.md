@@ -1,5 +1,7 @@
 # KramKit Free Gift
 
+> [Guided demo](https://kramkit.com/extensions/free-gift/#demo) · [Screenshots](https://kramkit.com/extensions/free-gift/#extension-screenshots-title) · [Installation](https://kramkit.com/extensions/free-gift/#installation) · [Check compatibility](https://kramkit.com/tools/compatibility/) · [Request a free assessment](https://kramkit.com/assessment/?service=install&module=free-gift)
+
 Create gift campaigns under **Marketing → Promotions → Free Gift Campaigns**. Choose a starting offer, select products, simulate a basket and enable the campaign when ready. Shoppers can accept, decline or change their rewards. Paid add-ons always require an explicit choice.
 
 The package contains a Magento 2 module, its administration workspace, storefront assets, GraphQL schema and tests. It installs with no campaigns. The storefront supports both RequireJS and vanilla JavaScript themes.
